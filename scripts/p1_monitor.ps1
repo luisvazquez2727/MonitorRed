@@ -1,8 +1,11 @@
 # p1_monitor.ps1
-# Version 0.2
-# Obtiene direccion IP y MAC Address del equipo
+# Version 0.3
+# Obtiene IP, MAC y Hostname del equipo
 
-# Obtener IP
+# Hostname
+$hostname = $env:COMPUTERNAME
+
+# IP
 $ip = Get-NetIPAddress `
     -AddressFamily IPv4 `
     -InterfaceAlias "Ethernet","Wi-Fi" `
@@ -10,11 +13,12 @@ $ip = Get-NetIPAddress `
     Where-Object { $_.IPAddress -notlike "169.254*" } |
     Select-Object -First 1 -ExpandProperty IPAddress
 
-# Obtener MAC
+# MAC
 $mac = Get-NetAdapter |
     Where-Object { $_.Status -eq "Up" } |
     Select-Object -First 1 -ExpandProperty MacAddress
 
-Write-Output "IP del equipo: $ip"
-Write-Output "MAC del equipo: $mac"
+Write-Output "Hostname: $hostname"
+Write-Output "IP: $ip"
+Write-Output "MAC: $mac"
 
