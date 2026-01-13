@@ -1,9 +1,15 @@
 # p1_monitor.ps1
-# Version 0.3
-# Obtiene IP, MAC y Hostname del equipo
+# Version 0.4
+# Obtiene IP, MAC, Hostname, Sistema Operativo y Fabricante
 
 # Hostname
 $hostname = $env:COMPUTERNAME
+
+# Sistema Operativo
+$os = (Get-CimInstance Win32_OperatingSystem).Caption
+
+# Fabricante
+$manufacturer = (Get-CimInstance Win32_ComputerSystem).Manufacturer
 
 # IP
 $ip = Get-NetIPAddress `
@@ -19,6 +25,8 @@ $mac = Get-NetAdapter |
     Select-Object -First 1 -ExpandProperty MacAddress
 
 Write-Output "Hostname: $hostname"
+Write-Output "Sistema Operativo: $os"
+Write-Output "Fabricante: $manufacturer"
 Write-Output "IP: $ip"
 Write-Output "MAC: $mac"
 
