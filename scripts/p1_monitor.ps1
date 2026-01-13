@@ -1,17 +1,39 @@
 # p1_monitor.ps1
-# Version 0.5
-# Obtiene informacion del equipo y escanea puertos TCP y UDP
+# Version 0.6
+# Escaneo con deduplicacion de puertos (ventana 10 minutos)
 
-# Hostname
+# ====== CONFIG ======
+$windowMinutes = 10
+$stateFile = "$PSScriptRoot\state_ports.json"
+
+# ====== CARGAR ESTADO ======
+if (Test-Path $stateFile) {
+    $state = Get-Content $stateFile | ConvertFrom-Json
+} else {
+    $state = @{}
+}
+
+$now = Get-Date
+
+function Should-Register {
+    param(
+        [string]$Key
+    )
+    if ($state.ContainsKey($Key)) {
+        $last = Get-Date $state[$Key]
+        if (($now - $last).TotalMinutes -lt $windowMinutes) {
+            return $false
+        }
+    }
+    $state[$Key] = $now.ToString("o")
+    return $true
+}
+
+# ====== INFO EQUIPO ======
 $hostname = $env:COMPUTERNAME
-
-# Sistema Operativo
 $os = (Get-CimInstance Win32_OperatingSystem).Caption
-
-# Fabricante
 $manufacturer = (Get-CimInstance Win32_ComputerSystem).Manufacturer
 
-# IP
 $ip = Get-NetIPAddress `
     -AddressFamily IPv4 `
     -InterfaceAlias "Ethernet","Wi-Fi" `
@@ -19,36 +41,39 @@ $ip = Get-NetIPAddress `
     Where-Object { $_.IPAddress -notlike "169.254*" } |
     Select-Object -First 1 -ExpandProperty IPAddress
 
-# MAC
 $mac = Get-NetAdapter |
     Where-Object { $_.Status -eq "Up" } |
     Select-Object -First 1 -ExpandProperty MacAddress
 
-Write-Output "=== INFORMACION DEL EQUIPO ==="
+Write-Output "=== EQUIPO ==="
 Write-Output "Hostname: $hostname"
-Write-Output "Sistema Operativo: $os"
+Write-Output "OS: $os"
 Write-Output "Fabricante: $manufacturer"
 Write-Output "IP: $ip"
 Write-Output "MAC: $mac"
 
 Write-Output ""
-Write-Output "=== PUERTOS TCP ==="
+Write-Output "=== PUERTOS REGISTRADOS (sin duplicados 10 min) ==="
 
+# ====== TCP ======
 Get-NetTCPConnection -ErrorAction SilentlyContinue |
-Select-Object LocalPort, State |
-Sort-Object LocalPort |
 ForEach-Object {
-    Write-Output "TCP Puerto: $($_.LocalPort) Estado: $($_.State)"
+    $key = "$mac|TCP|$($_.LocalPort)"
+    if (Should-Register $key) {
+        Write-Output "TCP Puerto: $($_.LocalPort) Estado: $($_.State)"
+    }
 }
 
-Write-Output ""
-Write-Output "=== PUERTOS UDP ==="
-
+# ====== UDP ======
 Get-NetUDPEndpoint -ErrorAction SilentlyContinue |
-Select-Object LocalPort |
-Sort-Object LocalPort |
 ForEach-Object {
-    Write-Output "UDP Puerto: $($_.LocalPort)"
+    $key = "$mac|UDP|$($_.LocalPort)"
+    if (Should-Register $key) {
+        Write-Output "UDP Puerto: $($_.LocalPort)"
+    }
 }
+
+# ====== GUARD
+
 
 
