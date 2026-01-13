@@ -1,0 +1,19 @@
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
+
+# Visual Studio / .NET
+.vs/
+bin/
+obj/
+
+# Ejecutables y publish
+publish/
+*.exe
+
+# Configuracion sensible
+.env
+config.local.php
